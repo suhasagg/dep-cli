@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {evolve, marketingScore, marketingDemo} from "./optimizer.mjs";
+const first=marketingDemo();
+const second=marketingDemo();
+assert.deepEqual(first,second);
+assert.ok(first.recommended);
+assert.ok(first.approvalRequired);
+assert.ok(first.holdout.candidate>first.holdout.baseline);
+assert.ok(first.evaluations<=60);
+assert.equal(first.history.length,first.evaluations);
+assert.equal(marketingScore({new:"email"},[{segment:"new",consent:false}]),0);
+assert.equal(marketingScore({new:"push"},[{segment:"new",consent:true,allowed:["email"]}]),0);
+const rejected=evolve({baseline:{x:0},train:[0],holdout:[0],score:p=>p.x,operators:[{name:"invalid",apply:()=>({x:9})}],guard:p=>p.x<=1,iterations:3,budget:2});
+assert.equal(rejected.recommended,false);
+assert.equal(rejected.evaluations,2);
+assert.ok(rejected.history.every(x=>x.reason==="constraint"));
+console.log("All checks passed");
