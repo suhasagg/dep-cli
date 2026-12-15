@@ -30,7 +30,7 @@ The second command lists, under `impacted`, the schemas with a relationship desc
 
 ## Optional live validation
 
-Create a dedicated disposable HydraDB graph with the legacy Cypher engine; consult https://github.com/hydra-db/hydradb/blob/main/USING-HYDRADB.md. Use a single writer. Set environment variables `HYDRADB_URL`, `HYDRADB_GRAPH`, `HYDRADB_CELL`, `HYDRADB_NAMESPACE`, `HYDRADB_TOKEN`, and `HYDRADB_DISPOSABLE=yes`. Run:
+Create a dedicated disposable HydraDB graph; consult https://github.com/hydra-db/hydradb/blob/main/USING-HYDRADB.md. Use a single writer. Set environment variables `HYDRADB_URL`, `HYDRADB_GRAPH`, `HYDRADB_CELL`, `HYDRADB_NAMESPACE`, `HYDRADB_TOKEN`, and `HYDRADB_DISPOSABLE=yes`. Run:
 
 ```sh
 node examples/hydradb-marketing/cli.mjs telecom ajo-foundations Schema:plan-lookup --live
@@ -47,7 +47,13 @@ HYDRADB_NAMESPACE=default HYDRADB_TOKEN=local-development-token-32-bytes \
 HYDRADB_DISPOSABLE=yes node --test examples/hydradb-marketing/graph.test.mjs
 ```
 
-Those values match the single-node `docker run` recipe in the [HydraDB README](https://github.com/hydra-db/hydradb#readme). Live mode and this test passed against `ghcr.io/hydra-db/hydradb` v0.6.0 with the default Cypher engine: the `telecom` `ajo-foundations` pack (70 records, 119 links) indexed, a repeated run returned the same snapshot, the live report equalled the offline one, and a wrong token was rejected. A deployed TLS endpoint and multi-node clusters have not been validated.
+Those values match the single-node `docker run` recipe in the [HydraDB README](https://github.com/hydra-db/hydradb#readme). Live mode and this test passed against `ghcr.io/hydra-db/hydradb` v0.6.0 with its default Cypher engine (`GRAPH_CYPHER_ENGINE=experimental`), on a fresh store: the `telecom` `ajo-foundations` pack (70 records, 119 links) indexed, a repeated run returned the same snapshot, the live report equalled the offline one, and a wrong token was rejected. A deployed TLS endpoint and multi-node clusters have not been validated.
+
+## Compatibility and licensing
+
+- HydraDB is not needed for the report: offline mode is the default and gives the same result. Live mode only shows that the graph can be stored in and read back from HydraDB.
+- HydraDB is pre-1.0 and its formats change between releases: stores written by 0.5.0 cannot be opened by 0.6.0. The indexed graph is rebuilt from the repository files on each run, so nothing here needs to survive an upgrade.
+- HydraDB is under the [Elastic License 2.0](https://github.com/hydra-db/hydradb/blob/main/LICENSE), which restricts offering it as a hosted service. This example does not bundle or redistribute HydraDB; it calls the HTTP API of an instance you run, and that license is yours to review.
 
 ## Follow-up
 
