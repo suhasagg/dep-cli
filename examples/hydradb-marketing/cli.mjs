@@ -1,12 +1,10 @@
-import {readFile} from 'node:fs/promises';
 import {HydraClient,indexAndVerify} from './graph.mjs';
 import {makeGraph,report} from './application.mjs';
+import {loadPack} from './pack.mjs';
 try {
-  const [file,seed,mode,...extra]=process.argv.slice(2);
-  if(!file||!seed||extra.length||(mode&&mode!=='--live'))throw Error('Usage: node cli.mjs fixture.json Seed:key [--live]');
-  const input=JSON.parse(await readFile(file,'utf8'));
-  if(input.synthetic!==true)throw Error('Synthetic fixtures only');
-  let graph=makeGraph(input);
+  const [vertical,pack,seed,mode,...extra]=process.argv.slice(2);
+  if(!vertical||!pack||!seed||extra.length||(mode&&mode!=='--live'))throw Error('Usage: node cli.mjs <vertical> <pack> <Kind:key> [--live]');
+  let graph=makeGraph(await loadPack(vertical,pack));
   // Validate report seed before mutations.
   report(graph,seed);
   if(mode==='--live'){

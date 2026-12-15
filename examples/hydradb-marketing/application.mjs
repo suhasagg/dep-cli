@@ -1,9 +1,10 @@
 import {build,traverse} from './graph.mjs';
-const allowed=['USES_SCHEMA','READS_FROM','REFERENCES','BELONGS_TO','PURCHASED'];
+import {RELATIONSHIPS} from './pack.mjs';
 export function makeGraph(input){
-  const graph=build(input.scope,input.records,input.links,allowed);
-  return graph;
+  return build(input.scope,input.records,input.links,RELATIONSHIPS);
 }
+// `impacted` is everything that depends on the seed; `dependsOn` is what the seed needs.
+// `missing` lists references to keys that no catalog in the vertical defines.
 export function report(graph,seed){
-  return {seed,snapshot:graph.snapshot,downstream:traverse(graph,seed,{reverse:true}),related:traverse(graph,seed),missing:graph.missing};
+  return {seed,snapshot:graph.snapshot,impacted:traverse(graph,seed,{reverse:true}),dependsOn:traverse(graph,seed),missing:graph.missing};
 }
