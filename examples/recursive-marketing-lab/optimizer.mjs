@@ -20,26 +20,29 @@ export function evolve({baseline,train,holdout,score,operators,iterations=12,bud
     history.push({iteration:i+1,operator:s.name,accepted,score:value});
   }
   const baseHoldout=measure(baseline,holdout),candidateHoldout=measure(best,holdout);
-  return {schemaVersion:1,baseline:clone(baseline),candidate:best,training:{baseline:initialTrain,candidate:bestScore},holdout:{baseline:baseHoldout,candidate:candidateHoldout},recommended:bestScore>initialTrain+1e-12&&candidateHoldout>baseHoldout+1e-12,approvalRequired:true,evaluations:used,history,operatorStats:stats};
+  return {schemaVersion:1,baseline:clone(baseline),candidate:best,training:{baseline:initialTrain,candidate:bestScore},holdout:{baseline:baseHoldout,candidate:candidateHoldout},improved:bestScore>initialTrain+1e-12&&candidateHoldout>baseHoldout+1e-12,approvalRequired:true,evaluations:used,history,operatorStats:stats};
 }
 
-export function marketingScore(policy,rows){
-  let benefit=0,cost=0;
+// Mean reachable order value per customer, less an assumed cost per contact.
+// A customer is contacted only on a channel their record opts in to.
+export function channelScore(policy,rows,cost=CONTACT_COST){
+  let total=0;
   for(const r of rows){
-    if(!r.consent)continue;
     const channel=policy[r.segment];
-    if(channel==="none")continue;
-    if(!r.allowed.includes(channel))continue;
-    const p=r.response[channel],c=r.cost[channel];
-    if(!Number.isFinite(p)||p<0||p>1||!Number.isFinite(c)||c<0)throw Error("Invalid simulation");
-    benefit+=p;cost+=c;
+    if(channel===undefined||channel==="none"||r.optIn[channel]!==true)continue;
+    if(!Number.isFinite(cost[channel])||cost[channel]<0||!Number.isFinite(r.orderValue)||r.orderValue<0)throw Error("Invalid row or cost");
+    total+=r.orderValue-cost[channel];
   }
-  return (benefit-0.25*cost)/rows.length;
+  return total/rows.length;
 }
 
-export function marketingDemo(){
-  const baseline={new:"email",renewal:"email",inactive:"email"};
-  const channels=["none","email","push"];
-  const fixture=(shift)=>Array.from({length:60},(_,i)=>{const segment=Object.keys(baseline)[i%3];return {segment,consent:i%7!==0,allowed:i%5===0?["email"]:["email","push"],response:{email:segment==="inactive"?0.02:0.15+shift,push:segment==="renewal"?0.55+shift:0.09},cost:{email:0.2,push:0.1}}});
-  return evolve({baseline,train:fixture(0),holdout:fixture(-0.02),score:marketingScore,operators:Object.keys(baseline).flatMap(k=>channels.map(c=>({name:k+":"+c,apply:p=>({...p,[k]:c})}))),guard:p=>Object.keys(baseline).every(k=>channels.includes(p[k])),iterations:24,budget:24});
+export const CHANNELS=["none","email","sms"];
+// Assumed cost of one contact in the order currency; not taken from the lab data.
+export const CONTACT_COST={email:1,sms:5};
+
+export function channelPolicySearch({train,holdout},cost=CONTACT_COST){
+  const segments=[...new Set([...train,...holdout].map(r=>r.segment))].sort();
+  const baseline=Object.fromEntries(segments.map(s=>[s,"email"]));
+  const operators=segments.flatMap(s=>CHANNELS.map(c=>({name:s+":"+c,apply:p=>({...p,[s]:c})})));
+  return evolve({baseline,train,holdout,score:(p,rows)=>channelScore(p,rows,cost),operators,guard:p=>segments.every(s=>CHANNELS.includes(p[s])),iterations:operators.length*2,budget:operators.length*2});
 }
